@@ -7,7 +7,7 @@ A Model Context Protocol (MCP) server that provides weather data via the OpenWea
 ### Browser demo (simulated data)
 ![Browser demo with simulated data](docs/demo.png)
 
-Run it locally with `mcp-weather-demo`, then open http://127.0.0.1:8080/. The page uses simulated sample data, it does not call the live API.
+Run it locally with `mcp-weather-demo`, then open http://127.0.0.1:8080/. The page uses simulated sample data, it does not call the live API. Pick a city from the selector (Jakarta, Singapore, Tokyo, Sydney, Dubai, London, New York, Reykjavik) to preview each simulated response. The real tools accept any city name.
 
 ### get_current_weather
 ![get_current_weather](assets/demo-current-weather.png)
