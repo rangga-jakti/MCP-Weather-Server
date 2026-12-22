@@ -2,6 +2,7 @@ from datetime import datetime
 
 import httpx
 
+from .cache import TTLCache
 from .config import settings
 from .exceptions import (
     CityNotFoundError,
@@ -25,10 +26,15 @@ class OpenWeatherClient:
         api_key: str | None = None,
         base_url: str | None = None,
         units: str | None = None,
+        cache: TTLCache | None = None,
     ):
         self.api_key = api_key or settings.openweather_api_key
         self.base_url = base_url or settings.openweather_base_url
         self.units = units or settings.default_units
+        self.cache = cache if cache is not None else TTLCache(
+            ttl_seconds=settings.cache_ttl_seconds,
+            max_entries=settings.cache_max_entries,
+        )
 
     def _handle_error(self, status_code: int, message: str) -> None:
         if status_code == 401:
@@ -65,6 +71,10 @@ class OpenWeatherClient:
         return CurrentWeather(**base)
 
     async def get_current_weather(self, city: str) -> CurrentWeather:
+        cache_key = f"current:{city.strip().lower()}:{self.units}"
+        cached = self.cache.get(cache_key)
+        if cached is not None:
+            return cached
         params = {
             "q": city,
             "appid": self.api_key,
@@ -75,11 +85,17 @@ class OpenWeatherClient:
             if response.status_code != 200:
                 data = response.json()
                 self._handle_error(response.status_code, data.get("message", "Unknown error"))
-            return self._parse_current(response.json())
+            result = self._parse_current(response.json())
+            self.cache.set(cache_key, result)
+            return result
 
     async def get_forecast(self, city: str, days: int = 5) -> WeatherForecast:
         if not 1 <= days <= 5:
             raise ValueError("days must be between 1 and 5")
+        cache_key = f"forecast:{city.strip().lower()}:{days}:{self.units}"
+        cached = self.cache.get(cache_key)
+        if cached is not None:
+            return cached
 
         params = {
             "q": city,
@@ -111,13 +127,19 @@ class OpenWeatherClient:
                 )
             )
 
-        return WeatherForecast(
+        result = WeatherForecast(
             city=data["city"]["name"],
             country=data["city"]["country"],
             forecasts=forecasts,
         )
+        self.cache.set(cache_key, result)
+        return result
 
     async def get_weather_by_coords(self, lat: float, lon: float) -> CoordWeather:
+        cache_key = f"coords:{round(lat, 3)}:{round(lon, 3)}:{self.units}"
+        cached = self.cache.get(cache_key)
+        if cached is not None:
+            return cached
         params = {
             "lat": lat,
             "lon": lon,
@@ -129,10 +151,17 @@ class OpenWeatherClient:
             if response.status_code != 200:
                 data = response.json()
                 self._handle_error(response.status_code, data.get("message", "Unknown error"))
-        return self._parse_current(response.json(), lat=lat, lon=lon)
+        result = self._parse_current(response.json(), lat=lat, lon=lon)
+        self.cache.set(cache_key, result)
+        return result
 
-    async def get_air_quality(self, city: str) :
+    async def get_air_quality(self, city: str):
         from .models import AQI_LABELS, AirQuality, AirQualityComponents
+
+        cache_key = f"air:{city.strip().lower()}"
+        cached = self.cache.get(cache_key)
+        if cached is not None:
+            return cached
 
         params_geo = {
             "q": city,
@@ -155,7 +184,7 @@ class OpenWeatherClient:
         }
         async with httpx.AsyncClient() as client:
             response = await client.get(
-                "http://api.openweathermap.org/data/2.5/air_pollution",
+                f"{self.base_url}/air_pollution",
                 params=params
             )
             if response.status_code != 200:
@@ -167,7 +196,7 @@ class OpenWeatherClient:
         aqi = item["main"]["aqi"]
         components = item["components"]
 
-        return AirQuality(
+        result = AirQuality(
             lat=lat,
             lon=lon,
             aqi=aqi,
@@ -183,3 +212,5 @@ class OpenWeatherClient:
                 nh3=components["nh3"],
             ),
         )
+        self.cache.set(cache_key, result)
+        return result
