@@ -164,7 +164,7 @@ class TestGetAirQuality:
         respx.get(f"{BASE_URL}/weather").mock(
             return_value=httpx.Response(200, json=mock_current_response)
         )
-        respx.get("http://api.openweathermap.org/data/2.5/air_pollution").mock(
+        respx.get("https://api.openweathermap.org/data/2.5/air_pollution").mock(
             return_value=httpx.Response(200, json=MOCK_AIR_QUALITY)
         )
 
