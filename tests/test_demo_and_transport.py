@@ -33,3 +33,15 @@ def test_parse_args_http_transport():
     assert args.transport == "http"
     assert args.host == "0.0.0.0"
     assert args.port == 9000
+
+
+def test_demo_city_picker_lists_world_cities():
+    html = render_demo_html()
+    assert 'id="city-picker"' in html
+    assert "Pick a city (simulated data)" in html
+    assert len(SAMPLE_CITIES) >= 8
+    for city in SAMPLE_CITIES:
+        assert f">{city['city']}, {city['country']}</option>" in html
+    assert "const CITIES" in html
+    assert "addEventListener" in html
+    assert "accept any city name" in html
