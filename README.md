@@ -1,6 +1,6 @@
 # MCP Weather Server
 
-A Model Context Protocol (MCP) server that provides weather data via the OpenWeather API. Built with FastMCP, fully tested with pytest, and containerized with Docker.
+A Model Context Protocol (MCP) server that provides weather data via the OpenWeather API. Built with FastMCP, tested with 32 pytest tests, and containerized with Docker.
 
 ## Demo
 
@@ -15,10 +15,11 @@ A Model Context Protocol (MCP) server that provides weather data via the OpenWea
 
 ## Features
 
-- `get_current_weather(city)` — Current weather by city name
-- `get_forecast(city, days)` — 3-hour interval forecast up to 5 days
-- `get_weather_by_coords(lat, lon)` — Weather by geographic coordinates
-- Full pytest coverage with mocked HTTP responses
+- `get_current_weather(city)`, current weather by city name
+- `get_forecast(city, days)`, 3-hour interval forecast up to 5 days
+- `get_weather_by_coords(lat, lon)`, weather by geographic coordinates
+- `get_air_quality(city)`, AQI and pollutant levels by city name
+- 32 pytest tests with mocked HTTP responses
 - Multi-stage Docker build
 - GitHub Actions CI
 
@@ -27,8 +28,8 @@ A Model Context Protocol (MCP) server that provides weather data via the OpenWea
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/rangga-jakti/mcp-weather-server
-cd mcp-weather-server
+git clone https://github.com/rangga-jakti/MCP-Weather-Server
+cd MCP-Weather-Server
 
 cp .env.example .env
 # Edit .env → add your OPENWEATHER_API_KEY
@@ -112,4 +113,4 @@ mcp-weather-server/
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
