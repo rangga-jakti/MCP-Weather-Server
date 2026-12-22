@@ -1,8 +1,13 @@
 # MCP Weather Server
 
-A Model Context Protocol (MCP) server that provides weather data via the OpenWeather API. Built with FastMCP, tested with 32 pytest tests, and containerized with Docker.
+A Model Context Protocol (MCP) server that provides weather data via the OpenWeather API. Built with FastMCP, tested with 41 pytest tests, and containerized with Docker.
 
 ## Demo
+
+### Browser demo (simulated data)
+![Browser demo with simulated data](docs/demo.png)
+
+Run it locally with `mcp-weather-demo`, then open http://127.0.0.1:8080/. The page uses simulated sample data, it does not call the live API.
 
 ### get_current_weather
 ![get_current_weather](assets/demo-current-weather.png)
@@ -19,7 +24,11 @@ A Model Context Protocol (MCP) server that provides weather data via the OpenWea
 - `get_forecast(city, days)`, 3-hour interval forecast up to 5 days
 - `get_weather_by_coords(lat, lon)`, weather by geographic coordinates
 - `get_air_quality(city)`, AQI and pollutant levels by city name
-- 32 pytest tests with mocked HTTP responses
+- `get_cache_stats()`, response cache statistics
+- Streamable HTTP transport for remote MCP clients, stdio by default
+- In-memory TTL response cache (10 minutes by default) to save API quota
+- Browser demo page with clearly labeled simulated data, no API key needed
+- 41 pytest tests with mocked HTTP responses
 - Multi-stage Docker build
 - GitHub Actions CI
 
@@ -49,6 +58,25 @@ make run
 make docker-build
 make docker-run
 ```
+
+## Transports and cache
+
+Stdio (default, for local MCP clients):
+
+```bash
+mcp-weather
+```
+
+Streamable HTTP (for remote MCP clients):
+
+```bash
+mcp-weather --transport http --host 127.0.0.1 --port 8000
+# MCP endpoint: http://127.0.0.1:8000/mcp
+```
+
+Transport, host, and port can also be set with `MCP_TRANSPORT`, `MCP_HOST`, and `MCP_PORT`.
+
+Identical lookups are cached in memory for `CACHE_TTL_SECONDS` (default 600, set 0 to disable), up to `CACHE_MAX_ENTRIES` entries (default 256). Check hit and miss counts with the `get_cache_stats` tool.
 
 ## Testing
 

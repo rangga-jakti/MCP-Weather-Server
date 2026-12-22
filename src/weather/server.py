@@ -1,6 +1,9 @@
+import argparse
+
 from fastmcp import FastMCP
 
 from .client import OpenWeatherClient
+from .config import settings
 from .exceptions import WeatherAPIError
 
 mcp = FastMCP(
@@ -95,8 +98,31 @@ async def get_air_quality(city: str) -> dict:
         return {"error": str(e), "status_code": e.status_code}
 
 
-def main():
-    mcp.run()
+@mcp.tool()
+async def get_cache_stats() -> dict:
+    """Return response cache statistics (entries, hits, misses, TTL)."""
+    return client.cache.stats()
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="MCP Weather Server")
+    parser.add_argument(
+        "--transport",
+        choices=["stdio", "http"],
+        default=settings.mcp_transport,
+        help="stdio for local MCP clients, http for streamable HTTP (default: %(default)s)",
+    )
+    parser.add_argument("--host", default=settings.mcp_host, help="HTTP bind host")
+    parser.add_argument("--port", type=int, default=settings.mcp_port, help="HTTP bind port")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None):
+    args = parse_args(argv)
+    if args.transport == "http":
+        mcp.run(transport="streamable-http", host=args.host, port=args.port)
+    else:
+        mcp.run()
 
 
 if __name__ == "__main__":
